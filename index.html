@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Informatika</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+.active-tab{background-color:#4f46e5;color:white;}
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);justify-content:center;align-items:center;z-index:50;}
+.modal-content{background:white;padding:1rem;border-radius:0.75rem;max-width:500px;width:90%;}
+iframe{width:100%;height:300px;border-radius:0.5rem;}
+img{border-radius:0.5rem;margin-top:0.5rem;}
+
+/* Gambar Kuis */
+img.quiz-img {
+  max-width: 300px;
+  height: auto;
+  cursor: zoom-in;
+  transition: transform 0.2s;
+}
+img.quiz-img:hover {
+  transform: scale(1.03);
+}
+
+/* Modal Zoom Gambar */
+#imgZoomModal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.8);
+  justify-content: center;
+  align-items: center;
+  z-index: 100;
+}
+#imgZoomModal img {
+  max-width: 90%;
+  max-height: 90%;
+  border-radius: 0.75rem;
+  box-shadow: 0 0 10px rgba(255,255,255,0.6);
+  cursor: zoom-out;
+}
+</style>
+</head>
+
+<body class="bg-gray-100 font-sans min-h-screen flex flex-col">
+
+<header class="bg-indigo-600 text-white py-4 shadow-md">
+<h1 class="text-center text-2xl font-bold">📘 Dashboard Informatika</h1>
+</header>
+
+<nav class="flex justify-center bg-white shadow p-2 space-x-2">
+<button id="tabMateri" class="px-4 py-2 rounded-lg active-tab">Materi</button>
+<button id="tabKuis" class="px-4 py-2 rounded-lg">Kuis</button>
+<button id="tabProgres" class="px-4 py-2 rounded-lg">Progres</button>
+<button id="tabAbsensi" class="px-4 py-2 rounded-lg">Absensi</button>
+</nav>
+
+<main class="flex-grow p-6">
+<!-- Materi -->
+<section id="materiSection">
+<h2 class="text-xl font-bold mb-4">📚 Daftar Materi</h2>
+<div id="materiContainer" class="grid md:grid-cols-2 gap-4"></div>
+</section>
+
+<!-- Kuis -->
+<section id="kuisSection" class="hidden">
+<h2 class="text-xl font-bold mb-4">🧩 Kuis</h2>
+<div id="kuisContainer"></div>
+<div class="mt-4"><button id="btnSubmitKuis" class="bg-indigo-600 text-white px-4 py-2 rounded-lg">Kirim Jawaban</button></div>
+</section>
+
+<!-- Progres -->
+<section id="progresSection" class="hidden">
+<h2 class="text-xl font-bold mb-4">📈 Progres Belajar (Aktivitas Tonton Video)</h2>
+<input id="progresNama" placeholder="Cari berdasarkan nama siswa..." class="border p-2 rounded w-full md:w-1/2 mb-2">
+<button id="btnLihatProgres" class="bg-indigo-600 text-white px-4 py-2 rounded-lg mb-4">Lihat Progres</button>
+<div id="progresContainer" class="overflow-x-auto bg-white p-4 rounded-lg shadow"></div>
+</section>
+
+<!-- Absensi -->
+<section id="absensiSection" class="hidden">
+<h2 class="text-xl font-bold mb-4">📝 Absensi Harian</h2>
+<input id="absensiNama" placeholder="Nama" class="border p-2 w-full rounded mb-1">
+<input id="absensiKelas" placeholder="Kelas" class="border p-2 w-full rounded mb-1">
+<select id="absensiStatus" class="border p-2 w-full rounded mb-2">
+<option value="">Pilih Status</option>
+<option value="Hadir">Hadir</option>
+<option value="Izin">Izin</option>
+<option value="Sakit">Sakit</option>
+<option value="Alfa">Alfa</option>
+</select>
+<button onclick="submitAbsensi()" class="bg-yellow-600 text-white px-4 py-2 rounded-lg">Kirim Absensi</button>
+</section>
+</main>
+
+<!-- Modal Video -->
+<div id="videoModal" class="modal-bg">
+<div class="modal-content">
+<h3 class="text-lg font-bold mb-2">🎬 Video Pembelajaran</h3>
+<input id="videoNama" placeholder="Nama" class="border p-2 rounded w-full mt-2">
+<input id="videoKelas" placeholder="Kelas" class="border p-2 rounded w-full mt-2">
+<input id="videoTopik" placeholder="Topik" class="border p-2 rounded w-full mt-2">
+<div class="flex justify-end gap-2 mt-2">
+<button onclick="closeVideoModal()" class="bg-gray-300 px-3 py-1 rounded">Batal</button>
+<button onclick="playVideo()" class="bg-indigo-600 text-white px-3 py-1 rounded">Tonton Video</button>
+</div>
+<iframe id="videoFrame" src="" allow="autoplay"></iframe>
+</div>
+</div>
+
+<!-- Modal Zoom Gambar -->
+<div id="imgZoomModal">
+  <img id="zoomedImage" src="" alt="Zoomed image">
+</div>
+
+<footer class="bg-indigo-600 text-white py-2 text-center">© 2025 Dashboard Informatika</footer>
+
+<script>
+const scriptURL="https://script.google.com/macros/s/AKfycbxWEss6sQbeavZEixAy_TZwSn0B-DYhaXKUYyVEkXbtib6dLOwVKVBkRgHQBL-m7NPZpQ/exec"; 
+
+// Tabs
+const tabs=["materi","kuis","progres","absensi"];
+tabs.forEach(t=>document.getElementById("tab"+t.charAt(0).toUpperCase()+t.slice(1)).onclick=()=>showTab(t));
+function showTab(tab){
+  tabs.forEach(t=>{
+    document.getElementById(t+"Section").classList.add("hidden");
+    document.getElementById("tab"+t.charAt(0).toUpperCase()+t.slice(1)).classList.remove("active-tab");
+  });
+  document.getElementById(tab+"Section").classList.remove("hidden");
+  document.getElementById("tab"+tab.charAt(0).toUpperCase()+tab.slice(1)).classList.add("active-tab");
+}
+
+// Load Materi
+async function loadMateri(){
+  const res=await fetch(`${scriptURL}?action=getMateri`);
+  const data=await res.json();
+  const container=document.getElementById("materiContainer");
+  container.innerHTML=data.map(m=>{
+    return `<div class="bg-white p-4 rounded-lg shadow">
+      <h3 class="font-bold mb-1">${m.Topik}</h3>
+      <p class="text-gray-600 mb-2">${m.Deskripsi||""}</p>
+      ${m.LinkVideo?`<button class="bg-indigo-600 text-white px-3 py-1 rounded" onclick="openVideoModal('${m.Topik}','${m.LinkVideo}')">▶ Lihat Video</button>`:""}
+    </div>`;
+  }).join("");
+}
+
+// Video
+const videoModal=document.getElementById("videoModal");
+const videoFrame=document.getElementById("videoFrame");
+function openVideoModal(topik, link){
+  videoModal.style.display="flex";
+  document.getElementById("videoTopik").value=topik;
+
+  let embedLink=link;
+  if(link.includes("youtube.com/watch")){
+    const videoId=link.split("v=")[1].split("&")[0];
+    embedLink=`https://www.youtube.com/embed/${videoId}`;
+  } else if(link.includes("youtu.be/")){
+    const videoId=link.split("youtu.be/")[1].split("?")[0];
+    embedLink=`https://www.youtube.com/embed/${videoId}`;
+  }
+  videoFrame.src=embedLink;
+}
+function closeVideoModal(){
+  videoModal.style.display="none";
+  videoFrame.src="";
+}
+function playVideo(){
+  const nama=document.getElementById("videoNama").value.trim();
+  const kelas=document.getElementById("videoKelas").value.trim();
+  const topik=document.getElementById("videoTopik").value.trim();
+  if(!nama||!kelas||!topik){alert("Isi Nama, Kelas, dan Topik!");return;}
+  fetch(scriptURL,{method:"POST",body:JSON.stringify({type:"videoLog",nama,kelas,linkVideo:videoFrame.src})});
+  videoFrame.src=videoFrame.src.includes("?")?videoFrame.src+"&autoplay=1":videoFrame.src+"?autoplay=1";
+}
+
+// Kuis
+async function loadKuis(){
+  const res=await fetch(`${scriptURL}?action=getKuis`);
+  const data=await res.json();
+  const container=document.getElementById("kuisContainer");
+  container.innerHTML="";
+  data.forEach((k,i)=>{
+    let gambar=k.Gambar?`<img src="${k.Gambar}" alt="Gambar soal" class="quiz-img" onclick="openImgZoom('${k.Gambar}')">`:"";
+    container.innerHTML+=`<div class="bg-white p-4 rounded-lg shadow mb-2">
+      <div class="flex justify-between"><p class="font-semibold">${i+1}. ${k.Pertanyaan}</p></div>
+      ${gambar}
+      <div class="mt-2">
+        <label><input type="radio" name="q${i}" value="${k.Opsi1}"> ${k.Opsi1}</label><br>
+        <label><input type="radio" name="q${i}" value="${k.Opsi2}"> ${k.Opsi2}</label><br>
+        <label><input type="radio" name="q${i}" value="${k.Opsi3}"> ${k.Opsi3}</label>
+        <input type="hidden" id="answer${i}" value="${k.JawabanBenar}">
+      </div>
+    </div>`;
+  });
+}
+document.getElementById("btnSubmitKuis").onclick=()=>{
+  const nama=prompt("Nama:");
+  const kelas=prompt("Kelas:");
+  if(!nama||!kelas){alert("Isi Nama & Kelas!");return;}
+  const total=document.querySelectorAll("[id^='answer']").length;
+  let benar=0,jawaban={};
+  for(let i=0;i<total;i++){
+    const correct=document.getElementById(`answer${i}`).value;
+    const chosen=document.querySelector(`input[name="q${i}"]:checked`);
+    if(chosen&&chosen.value===correct) benar++;
+    jawaban[`Q${i+1}`]=chosen?chosen.value:"";
+  }
+  const nilai=Math.round((benar/total)*100);
+  fetch(scriptURL,{method:"POST",body:JSON.stringify({type:"kuis",nama,kelas,topik:"Kuis Umum",nilai,jawaban})});
+  alert(`Nilai kamu: ${nilai}%`);
+};
+
+// Zoom Gambar
+const imgZoomModal=document.getElementById("imgZoomModal");
+const zoomedImage=document.getElementById("zoomedImage");
+function openImgZoom(src){
+  zoomedImage.src=src;
+  imgZoomModal.style.display="flex";
+}
+imgZoomModal.onclick=function(){
+  imgZoomModal.style.display="none";
+};
+
+// Progres - ambil dari sheet AktivitasTonton
+document.getElementById("btnLihatProgres").onclick=async()=>{
+  const namaCari=document.getElementById("progresNama").value.trim().toLowerCase();
+  const res=await fetch(`${scriptURL}?action=getAktivitasTonton`);
+  const data=await res.json();
+
+  let filtered=data;
+  if(namaCari) filtered=data.filter(d=>d.Nama.toLowerCase().includes(namaCari));
+
+  const container=document.getElementById("progresContainer");
+  if(!filtered.length){container.innerHTML="<p class='text-gray-600'>Belum ada data tontonan video.</p>";return;}
+
+  container.innerHTML=`<table class="min-w-full text-left border">
+    <thead class="bg-indigo-100">
+      <tr>
+        <th class='border p-2'>Timestamp</th>
+        <th class='border p-2'>Nama</th>
+        <th class='border p-2'>Kelas</th>
+        <th class='border p-2'>Link Video</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${filtered.map(d=>`
+        <tr>
+          <td class='border p-2'>${d.Timestamp}</td>
+          <td class='border p-2'>${d.Nama}</td>
+          <td class='border p-2'>${d.Kelas}</td>
+          <td class='border p-2'><a href="${d["Link Video"]}" target="_blank" class="text-indigo-600 underline">Buka</a></td>
+        </tr>`).join("")}
+    </tbody>
+  </table>`;
+};
+
+// Absensi
+function submitAbsensi(){
+  const nama=document.getElementById("absensiNama").value.trim();
+  const kelas=document.getElementById("absensiKelas").value.trim();
+  const status=document.getElementById("absensiStatus").value;
+  if(!nama||!kelas||!status){alert("Semua kolom harus diisi!");return;}
+  fetch(scriptURL,{method:"POST",body:JSON.stringify({type:"absensi",nama,kelas,status})})
+  .then(()=>{alert("Absensi tersimpan!");document.getElementById("absensiNama").value="";document.getElementById("absensiKelas").value="";document.getElementById("absensiStatus").value="";})
+  .catch(e=>{console.error(e);alert("Terjadi kesalahan");});
+}
+
+// Load awal
+loadMateri();
+loadKuis();
+</script>
+</body>
+</html>
+
